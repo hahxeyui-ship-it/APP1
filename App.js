@@ -602,3 +602,103 @@ const bannerStyle = (bg, color) => ({ backgroundColor: bg, color: color, padding
 const bannerBtnStyle = { backgroundColor: '#fff', color: '#121212', border: 'none', padding: '5px 12px', borderRadius: '6px', cursor: 'pointer' };
 
 export default App;
+import React, { useState, useEffect } from 'react';
+
+const INITIAL_TASKS = [
+  { id: 1, text: 'תיווך וקידום תקשורת', completed: false },
+  { id: 2, text: 'מיומנויות חברתיות ועצמאות', completed: false },
+];
+
+export default function App() {
+  const [isDayMode, setIsDayMode] = useState(true);
+  const [currentTime, setCurrentTime] = useState('');
+  const [currentDate, setCurrentDate] = useState('');
+  const [screen, setScreen] = useState('login');
+  const [user, setUser] = useState(null);
+  const [tasks, setTasks] = useState(INITIAL_TASKS);
+  const [attendance, setAttendance] = useState({ checkIn: null });
+  const [guides] = useState([{ name: 'ישי', id: '320' }]);
+
+  // שעון, תאריך וסנכרון חצות צהריים
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      setCurrentDate(now.toLocaleDateString('he-IL'));
+      
+      // סנכרון חצות צהריים (12:00:00)
+      if (now.getHours() === 12 && now.getMinutes() === 0 && now.getSeconds() === 0) {
+        setTasks(INITIAL_TASKS);
+      }
+    };
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleShift = () => {
+    if (!attendance.checkIn) {
+      setAttendance({ checkIn: new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) });
+    } else {
+      const checkOut = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+      alert(`🌟 סיכום משמרת ל-${user?.name}\n🕒 כניסה: ${attendance.checkIn}\n🕒 יציאה: ${checkOut}\nכל הכבוד על ההתמדה! 🚀`);
+      setAttendance({ checkIn: null });
+    }
+  };
+
+  return (
+    <div style={{ ...styles.app, backgroundColor: isDayMode ? '#f4f6f9' : '#0f172a', color: isDayMode ? '#121212' : '#ffffff' }}>
+      <header style={styles.header}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '28px', fontWeight: 'bold' }}>{currentTime}</div>
+          <div style={{ fontSize: '14px', opacity: 0.7 }}>{currentDate}</div>
+        </div>
+        <button onClick={() => setIsDayMode(!isDayMode)} style={styles.themeBtn}>{isDayMode ? '🌙' : '☀️'}</button>
+      </header>
+
+      <div style={styles.content}>
+        {screen === 'login' && (
+          <div style={styles.card}>
+            <h2>התחברות</h2>
+            <button style={styles.btn} onClick={() => { setUser({ name: 'מדריך' }); setScreen('guide'); }}>כניסה כמדריך</button>
+            <button style={styles.btn} onClick={() => { setUser({ name: 'מנהל' }); setScreen('manager'); }}>כניסה כמנהל</button>
+          </div>
+        )}
+
+        {screen === 'guide' && (
+          <div style={styles.card}>
+            <h3>שלום {user?.name}</h3>
+            <button style={attendance.checkIn ? styles.btnRed : styles.btnGreen} onClick={handleShift}>
+              {attendance.checkIn ? 'יציאה מהמשמרת' : 'כניסה למשמרת'}
+            </button>
+            <div style={{ marginTop: '20px' }}>
+              {tasks.map(t => <div key={t.id} style={styles.item}>{t.text} <input type="checkbox" /></div>)}
+            </div>
+            <button onClick={() => setScreen('login')} style={styles.backBtn}>חזרה</button>
+          </div>
+        )}
+
+        {screen === 'manager' && (
+          <div style={styles.card}>
+            <h3>פאנל ניהול</h3>
+            <div style={styles.item}>ניהול מדריכים: {guides.map(g => <span key={g.id}>{g.name} </span>)}</div>
+            <button style={styles.btn} onClick={() => alert('המערכת מעודכנת')}>עדכון נתונים</button>
+            <button style={styles.backBtn} onClick={() => setScreen('login')}>חזרה</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const styles = {
+  app: { minHeight: '100vh', width: '100%', display: 'flex', flexDirection: 'column', fontFamily: 'sans-serif' },
+  header: { padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  content: { flex: 1, padding: '20px' },
+  card: { maxWidth: '400px', margin: 'auto', padding: '25px', borderRadius: '20px', backgroundColor: '#ffffff', color: '#333' },
+  btn: { width: '100%', padding: '15px', margin: '10px 0', borderRadius: '10px', border: 'none', backgroundColor: '#007bff', color: '#fff', fontSize: '16px' },
+  btnGreen: { width: '100%', padding: '20px', backgroundColor: '#28a745', color: '#fff', borderRadius: '15px', border: 'none', fontSize: '18px' },
+  btnRed: { width: '100%', padding: '20px', backgroundColor: '#dc3545', color: '#fff', borderRadius: '15px', border: 'none', fontSize: '18px' },
+  backBtn: { width: '100%', padding: '10px', marginTop: '10px', borderRadius: '10px', border: '1px solid #ccc', backgroundColor: 'transparent' },
+  themeBtn: { background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' },
+  item: { padding: '15px', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between' }
+};
